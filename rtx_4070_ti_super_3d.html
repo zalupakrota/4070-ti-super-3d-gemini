@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>RTX 4070 Ti SUPER — 3D Showcase</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  body {
+    background: #050608;
+    color: #e5e7eb;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+    width: 100vw;
+    height: 100vh;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+  }
+  canvas:active { cursor: grabbing; }
+
+  .top-header {
+    position: absolute;
+    top: 24px;
+    left: 0;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .nvidia-banner {
+    pointer-events: auto;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 24px;
+    border-radius: 14px;
+    background: rgba(15, 18, 24, 0.45);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), filter 0.35s ease, border-color 0.35s ease;
+  }
+  .nvidia-banner:hover {
+    border-color: rgba(255, 255, 255, 0.22);
+  }
+  .nvidia-banner.ultimate {
+    transform: scale(1.18);
+    border-color: rgba(255, 50, 50, 0.55);
+  }
+
+  .nv-eye {
+    width: 44px;
+    height: 32px;
+    transition: filter 0.3s ease;
+  }
+
+  .nv-letters {
+    display: flex;
+    gap: 4px;
+    font-size: 30px;
+    font-weight: 900;
+    letter-spacing: 3px;
+  }
+  .nv-letter {
+    display: inline-block;
+    opacity: 0;
+    transform: translateY(-14px) scale(0.85);
+    transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), color 0.3s ease, text-shadow 0.3s ease;
+  }
+  .nv-letter.visible {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  .hint-pill {
+    margin-top: 8px;
+    font-size: 11px;
+    color: #9ca3af;
+    background: rgba(0, 0, 0, 0.55);
+    padding: 4px 12px;
+    border-radius: 999px;
+    letter-spacing: 0.4px;
+  }
+
+  .telemetry {
+    position: absolute;
+    bottom: 185px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 18px;
+    background: rgba(13, 16, 22, 0.78);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 10px 20px;
+    border-radius: 14px;
+    z-index: 10;
+    pointer-events: none;
+  }
+  .tele-item { text-align: center; min-width: 78px; }
+  .tele-label { font-size: 10px; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px; }
+  .tele-val { font-size: 15px; font-weight: 700; color: #f9fafb; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+  .controls-panel {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(94vw, 560px);
+    background: rgba(13, 16, 22, 0.85);
+    backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 18px;
+    padding: 14px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    z-index: 10;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .row label {
+    font-size: 12px;
+    color: #d1d5db;
+    white-space: nowrap;
+  }
+
+  input[type="range"] {
+    flex: 1;
+    accent-color: #76b900;
+    height: 6px;
+    cursor: pointer;
+  }
+
+  .speed-num {
+    font-size: 13px;
+    font-weight: 700;
+    width: 44px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .color-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: #9ca3af;
+  }
+  input[type="color"] {
+    width: 28px;
+    height: 28px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .btn {
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.06);
+    color: #f3f4f6;
+    padding: 7px 12px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .btn:hover { background: rgba(255, 255, 255, 0.12); }
+  .btn.active-argb {
+    border-color: #38bdf8;
+    background: rgba(56, 189, 248, 0.18);
+    color: #7dd3fc;
+  }
+  .btn-turbo {
+    border-color: rgba(239, 68, 68, 0.45);
+    background: rgba(239, 68, 68, 0.14);
+    color: #fca5a5;
+  }
+  .btn-turbo.active {
+    background: linear-gradient(135deg, #dc2626, #ea580c);
+    color: #ffffff;
+    border-color: #f87171;
+    box-shadow: 0 0 18px rgba(239, 68, 68, 0.55);
+  }
+
+  @media (max-width: 520px) {
+    .nv-letters { font-size: 22px; }
+    .telemetry { bottom: 215px; gap: 10px; padding: 8px 14px; }
+    .row.wrap-mobile { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+
+<div class="top-header">
+  <div class="nvidia-banner" id="nvidiaBanner" title="Нажмите, чтобы перезапустить анимацию логотипа">
+    <svg class="nv-eye" id="nvEye" viewBox="0 0 120 84" fill="none">
+      <path d="M46 18C68 18 86 30 96 42C86 54 68 66 46 66C32 66 20 59 12 49L22 42C28 49 36 54 46 54C61 54 73 46 80 42C73 38 61 30 46 30C38 30 31 33 26 37L17 30C25 22 35 18 46 18Z" fill="currentColor"/>
+      <path d="M46 35C54 35 61 39 65 42C61 45 54 49 46 49C40 49 35 46 32 42C35 38 40 35 46 35Z" fill="currentColor"/>
+      <path d="M52 6C82 6 105 24 116 42C105 60 82 78 52 78C33 78 16 69 5 55L13 49C22 61 36 69 52 69C76 69 95 54 104 42C95 30 76 15 52 15C38 15 26 21 17 29L9 23C20 12 35 6 52 6Z" fill="currentColor" opacity="0.85"/>
+    </svg>
+    <div class="nv-letters" id="nvLetters">
+      <span class="nv-letter">N</span>
+      <span class="nv-letter">V</span>
+      <span class="nv-letter">I</span>
+      <span class="nv-letter">D</span>
+      <span class="nv-letter">I</span>
+      <span class="nv-letter">A</span>
+    </div>
+  </div>
+  <div class="hint-pill">Нажмите на логотип для анимации • Вращайте видеокарту мышью / пальцем</div>
+</div>
+
+<div class="telemetry">
+  <div class="tele-item">
+    <div class="tele-label">Обороты</div>
+    <div class="tele-val" id="rpmVal">1 450 об/м</div>
+  </div>
+  <div class="tele-item">
+    <div class="tele-label">Температура</div>
+    <div class="tele-val" id="tempVal">48 °C</div>
+  </div>
+  <div class="tele-item">
+    <div class="tele-label">Шум</div>
+    <div class="tele-val" id="noiseVal">26 дБА</div>
+  </div>
+</div>
+
+<div class="controls-panel">
+  <div class="row">
+    <label for="speedSlider">Кулеры</label>
+    <input type="range" id="speedSlider" min="0" max="100" value="55">
+    <span class="speed-num" id="speedText">55%</span>
+    <button class="btn btn-turbo" id="turboBtn">🔥 Турбо Ультимейт</button>
+  </div>
+
+  <div class="row wrap-mobile">
+    <div class="color-group">
+      <span>Корпус ARGB:</span>
+      <input type="color" id="bodyColorPicker" value="#00d4ff">
+    </div>
+    <div class="color-group">
+      <span>Надпись грани:</span>
+      <input type="color" id="edgeColorPicker" value="#ff6a00">
+    </div>
+    <div class="color-group">
+      <span>Лого NVIDIA:</span>
+      <input type="color" id="logoColorPicker" value="#76b900">
+    </div>
+    <button class="btn" id="rainbowBtn">🌈 Перелив</button>
+  </div>
+</div>
+
+<canvas id="sceneCanvas"></canvas>
+
+<script>
+const canvas = document.getElementById('sceneCanvas');
+const ctx = canvas.getContext('2d');
+
+let width = canvas.width = window.innerWidth;
+let height = canvas.height = window.innerHeight;
+
+window.addEventListener('resize', () => {
+  width = canvas.width = window.innerWidth;
+  height = canvas.height = window.innerHeight;
+});
+
+// State
+let rotX = 0.22;
+let rotY = -0.42;
+let isDragging = false;
+let lastX = 0, lastY = 0;
+
+let fanSpeedPct = 55;
+let savedSpeedPct = 55;
+let isTurbo = false;
+let rainbowMode = false;
+
+let bodyColor = '#00d4ff';
+let edgeColor = '#ff6a00';
+let logoColor = '#76b900';
+
+let fanAngle = 0;
+let time = 0;
+
+// UI Elements
+const speedSlider = document.getElementById('speedSlider');
+const speedText = document.getElementById('speedText');
+const turboBtn = document.getElementById('turboBtn');
+const rainbowBtn = document.getElementById('rainbowBtn');
+const bodyColorPicker = document.getElementById('bodyColorPicker');
+const edgeColorPicker = document.getElementById('edgeColorPicker');
+const logoColorPicker = document.getElementById('logoColorPicker');
+const nvidiaBanner = document.getElementById('nvidiaBanner');
+const nvEye = document.getElementById('nvEye');
+const nvLetters = document.querySelectorAll('.nv-letter');
+
+const rpmVal = document.getElementById('rpmVal');
+const tempVal = document.getElementById('tempVal');
+const noiseVal = document.getElementById('noiseVal');
+
+// Logo Letter Animation
+function playLogoAnimation() {
+  nvLetters.forEach(el => el.classList.remove('visible'));
+  nvLetters.forEach((el, idx) => {
+    setTimeout(() => {
+      el.classList.add('visible');
+    }, 90 * idx + 60);
+  });
+}
+
+function updateLogoAppearance() {
+  const activeCol = isTurbo ? '#ff2a2a' : logoColor;
+  nvEye.style.color = activeCol;
+  nvEye.style.filter = `drop-shadow(0 0 12px ${activeCol})`;
+  nvLetters.forEach(el => {
+    el.style.color = activeCol;
+    el.style.textShadow = `0 0 14px ${activeCol}, 0 0 28px ${activeCol}`;
+  });
+  if (isTurbo) {
+    nvidiaBanner.classList.add('ultimate');
+  } else {
+    nvidiaBanner.classList.remove('ultimate');
+  }
+}
+
+nvidiaBanner.addEventListener('click', playLogoAnimation);
+playLogoAnimation();
+updateLogoAppearance();
+
+// Controls listeners
+speedSlider.addEventListener('input', (e) => {
+  fanSpeedPct = parseInt(e.target.value, 10);
+  speedText.textContent = fanSpeedPct + '%';
+  if (isTurbo && fanSpeedPct < 100) {
+    isTurbo = false;
+    turboBtn.classList.remove('active');
+    updateLogoAppearance();
+  }
+});
+
+turboBtn.addEventListener('click', () => {
+  isTurbo = !isTurbo;
+  if (isTurbo) {
+    savedSpeedPct = fanSpeedPct < 100 ? fanSpeedPct : 60;
+    fanSpeedPct = 100;
+    speedSlider.value = 100;
+    speedText.textContent = 'MAX';
+    turboBtn.classList.add('active');
+  } else {
+    fanSpeedPct = savedSpeedPct;
+    speedSlider.value = fanSpeedPct;
+    speedText.textContent = fanSpeedPct + '%';
+    turboBtn.classList.remove('active');
+  }
+  updateLogoAppearance();
+});
+
+rainbowBtn.addEventListener('click', () => {
+  rainbowMode = !rainbowMode;
+  rainbowBtn.classList.toggle('active-argb', rainbowMode);
+});
+
+bodyColorPicker.addEventListener('input', (e) => {
+  rainbowMode = false;
+  rainbowBtn.classList.remove('active-argb');
+  bodyColor = e.target.value;
+});
+
+edgeColorPicker.addEventListener('input', (e) => {
+  rainbowMode = false;
+  rainbowBtn.classList.remove('active-argb');
+  edgeColor = e.target.value;
+});
+
+logoColorPicker.addEventListener('input', (e) => {
+  logoColor = e.target.value;
+  updateLogoAppearance();
+});
+
+// Pointer drag for 3D rotation
+canvas.addEventListener('pointerdown', (e) => {
+  isDragging = true;
+  lastX = e.clientX;
+  lastY = e.clientY;
+});
+window.addEventListener('pointermove', (e) => {
+  if (!isDragging) return;
+  const dx = e.clientX - lastX;
+  const dy = e.clientY - lastY;
+  lastX = e.clientX;
+  lastY = e.clientY;
+  rotY += dx * 0.007;
+  rotX += dy * 0.007;
+  rotX = Math.max(-1.35, Math.min(1.35, rotX));
+});
+window.addEventListener('pointerup', () => { isDragging = false; });
+
+// Particles: Sparks (Turbo) & Air Streams (>= 95%)
+const sparks = [];
+const airStreams = [];
+
+function spawnSpark() {
+  const bannerRect = nvidiaBanner.getBoundingClientRect();
+  const cx = bannerRect.left + Math.random() * bannerRect.width;
+  const cy = bannerRect.top + Math.random() * bannerRect.height;
+  const angle = Math.random() * Math.PI * 2;
+  const speed = 2.2 + Math.random() * 4.5;
+  sparks.push({
+    x: cx,
+    y: cy,
+    vx: Math.cos(angle) * speed,
+    vy: Math.sin(angle) * speed - 0.8,
+    life: 1.0,
+    decay: 0.02 + Math.random() * 0.025,
+    size: 1.5 + Math.random() * 2.5
+  });
+}
+
+// 3D Projection Helper
+function project3D(x, y, z) {
+  // Rotate around Y
+  const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+  let x1 = x * cosY - z * sinY;
+  let z1 = z * cosY + x * sinY;
+
+  // Rotate around X
+  const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+  let y2 = y * cosX - z1 * sinX;
+  let z2 = z1 * cosX + y * sinX;
+
+  const fov = 760;
+  const scale = fov / (fov + z2 + 420);
+  const centerY = height * 0.54; // Slightly shifted down so top NVIDIA logo stays clear
+  return {
+    x: width * 0.5 + x1 * scale,
+    y: centerY + y2 * scale,
+    z: z2,
+    scale: scale
+  };
+}
+
+// Offscreen texture for the glowing side-edge model badge
+const badgeCanvas = document.createElement('canvas');
+badgeCanvas.width = 640;
+badgeCanvas.height = 96;
+const bCtx = badgeCanvas.getContext('2d');
+
+function updateBadgeTexture(glowCol) {
+  bCtx.clearRect(0, 0, badgeCanvas.width, badgeCanvas.height);
+  bCtx.fillStyle = '#0c0e12';
+  bCtx.fillRect(0, 0, badgeCanvas.width, badgeCanvas.height);
+
+  // Subtle diffuser bar
+  bCtx.strokeStyle = glowCol;
+  bCtx.lineWidth = 3;
+  bCtx.strokeRect(8, 8, badgeCanvas.width - 16, badgeCanvas.height - 16);
+
+  bCtx.save();
+  bCtx.font = '900 36px "Segoe UI", Roboto, sans-serif';
+  bCtx.textAlign = 'center';
+  bCtx.textBaseline = 'middle';
+  bCtx.shadowColor = glowCol;
+  bCtx.shadowBlur = 22;
+  bCtx.fillStyle = glowCol;
+  bCtx.fillText('GEFORCE RTX 4070 Ti SUPER', badgeCanvas.width / 2, badgeCanvas.height / 2);
+  bCtx.fillStyle = '#ffffff';
+  bCtx.shadowBlur = 8;
+  bCtx.fillText('GEFORCE RTX 4070 Ti SUPER', badgeCanvas.width / 2, badgeCanvas.height / 2);
+  bCtx.restore();
+}
+
+// Draw textured quad using 2-triangle affine mapping
+function drawTexturedQuad(img, p0, p1, p2, p3) {
+  function drawTri(s0, s1, s2, d0, d1, d2) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(d0.x, d0.y);
+    ctx.lineTo(d1.x, d1.y);
+    ctx.lineTo(d2.x, d2.y);
+    ctx.closePath();
+    ctx.clip();
+
+    const denom = (s0.x - s2.x) * (s1.y - s2.y) - (s1.x - s2.x) * (s0.y - s2.y);
+    if (Math.abs(denom) < 1e-5) { ctx.restore(); return; }
+
+    const m11 = ((d0.x - d2.x) * (s1.y - s2.y) - (d1.x - d2.x) * (s0.y - s2.y)) / denom;
+    const m12 = ((d1.x - d2.x) * (s0.x - s2.x) - (d0.x - d2.x) * (s1.x - s2.x)) / denom;
+    const m21 = ((d0.y - d2.y) * (s1.y - s2.y) - (d1.y - d2.y) * (s0.y - s2.y)) / denom;
+    const m22 = ((d1.y - d2.y) * (s0.x - s2.x) - (d0.y - d2.y) * (s1.x - s2.x)) / denom;
+    const dx = d2.x - m11 * s2.x - m12 * s2.y;
+    const dy = d2.y - m21 * s2.x - m22 * s2.y;
+
+    ctx.transform(m11, m21, m12, m22, dx, dy);
+    ctx.drawImage(img, 0, 0);
+    ctx.restore();
+  }
+  const w = img.width, h = img.height;
+  drawTri({x:0,y:0}, {x:w,y:0}, {x:w,y:h}, p0, p1, p2);
+  drawTri({x:0,y:0}, {x:w,y:h}, {x:0,y:h}, p0, p2, p3);
+}
+
+function hslToHex(h, s, l) {
+  l /= 100;
+  const a = s * Math.min(l, 1 - l) / 100;
+  const f = n => {
+    const k = (n + h / 30) % 12;
+    const color = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+    return Math.round(255 * color).toString(16).padStart(2, '0');
+  };
+  return `#${f(0)}${f(8)}${f(4)}`;
+}
+
+function render() {
+  time += 0.016;
+  ctx.clearRect(0, 0, width, height);
+
+  // Dynamic colors
+  const activeBodyCol = rainbowMode ? hslToHex((time * 65) % 360, 95, 55) : bodyColor;
+  const activeEdgeCol = rainbowMode ? hslToHex((time * 65 + 120) % 360, 95, 58) : edgeColor;
+
+  // Background subtle radial glow
+  const bgGlow = ctx.createRadialGradient(width * 0.5, height * 0.52, 20, width * 0.5, height * 0.52, Math.max(width, height) * 0.55);
+  bgGlow.addColorStop(0, isTurbo ? 'rgba(220, 38, 38, 0.14)' : 'rgba(118, 185, 0, 0.07)');
+  bgGlow.addColorStop(1, 'rgba(5, 6, 8, 0)');
+  ctx.fillStyle = bgGlow;
+  ctx.fillRect(0, 0, width, height);
+
+  // Update telemetry & fan physics
+  const effectiveSpeed = isTurbo ? 185 : fanSpeedPct;
+  fanAngle += (effectiveSpeed / 100) * 0.42;
+
+  const rpm = isTurbo ? 4250 : Math.round(fanSpeedPct * 26.5);
+  const temp = isTurbo ? 69 : Math.round(74 - fanSpeedPct * 0.36);
+  const noise = isTurbo ? 54 : Math.round(18 + fanSpeedPct * 0.24);
+  rpmVal.textContent = rpm.toLocaleString('ru-RU') + ' об/м';
+  tempVal.textContent = temp + ' °C';
+  noiseVal.textContent = noise + ' дБА';
+
+  // GPU Dimensions (Responsive scaling)
+  const baseScale = Math.min(1.0, width / 560);
+  const W = 235 * baseScale; // half-width
+  const H = 74 * baseScale;  // half-height
+  const D = 34 * baseScale;  // half-depth
+
+  // 8 Vertices of GPU shroud
+  const v = [
+    { x: -W, y: -H, z:  D }, // 0: front-top-left
+    { x:  W, y: -H, z:  D }, // 1: front-top-right
+    { x:  W, y:  H, z:  D }, // 2: front-bottom-right
+    { x: -W, y:  H, z:  D }, // 3: front-bottom-left
+    { x: -W, y: -H, z: -D }, // 4: back-top-left
+    { x:  W, y: -H, z: -D }, // 5: back-top-right
+    { x:  W, y:  H, z: -D }, // 6: back-bottom-right
+    { x: -W, y:  H, z: -D }  // 7: back-bottom-left
+  ];
+  const p = v.map(pt => project3D(pt.x, pt.y, pt.z));
+
+  // Faces definition
+  const faces = [
+    { name: 'front',  idx: [0, 1, 2, 3], color: '#14171f' },
+    { name: 'back',   idx: [5, 4, 7, 6], color: '#1b1f29' },
+    { name: 'top',    idx: [4, 5, 1, 0], color: '#11141b' },
+    { name: 'bottom', idx: [3, 2, 6, 7], color: '#0d0f14' },
+    { name: 'left',   idx: [4, 0, 3, 7], color: '#181c24' },
+    { name: 'right',  idx: [1, 5, 6, 2], color: '#13161d' }
+  ];
+
+  // Sort faces back-to-front by average Z
+  faces.sort((a, b) => {
+    const za = a.idx.reduce((s, i) => s + p[i].z, 0) / 4;
+    const zb = b.idx.reduce((s, i) => s + p[i].z, 0) / 4;
+    return zb - za;
+  });
+
+  // Draw PCIe Bracket & Gold Fingers behind/attached
+  const pcie0 = project3D(-W + 30 * baseScale, H, 6 * baseScale);
+  const pcie1 = project3D(-W + 135 * baseScale, H, 6 * baseScale);
+  const pcie2 = project3D(-W + 135 * baseScale, H + 12 * baseScale, 6 * baseScale);
+  const pcie3 = project3D(-W + 30 * baseScale, H + 12 * baseScale, 6 * baseScale);
+  ctx.fillStyle = '#d4af37';
+  ctx.beginPath();
+  ctx.moveTo(pcie0.x, pcie0.y); ctx.lineTo(pcie1.x, pcie1.y);
+  ctx.lineTo(pcie2.x, pcie2.y); ctx.lineTo(pcie3.x, pcie3.y);
+  ctx.closePath();
+  ctx.fill();
+
+  faces.forEach(face => {
+    const pts = face.idx.map(i => p[i]);
+    // Backface culling via signed screen area
+    const cross = (pts[1].x - pts[0].x) * (pts[2].y - pts[0].y) - (pts[1].y - pts[0].y) * (pts[2].x - pts[0].x);
+    if (cross <= 0) return;
+
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < 4; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.closePath();
+    ctx.fillStyle = face.color;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    // TOP EDGE: Glowing Model Nameplate (GEFORCE RTX 4070 Ti SUPER)
+    if (face.name === 'top') {
+      updateBadgeTexture(activeEdgeCol);
+      const t0 = project3D(-W * 0.82, -H, -D * 0.65);
+      const t1 = project3D( W * 0.82, -H, -D * 0.65);
+      const t2 = project3D( W * 0.82, -H,  D * 0.65);
+      const t3 = project3D(-W * 0.82, -H,  D * 0.65);
+      drawTexturedQuad(badgeCanvas, t0, t1, t2, t3);
+
+      // 16-pin 12VHPWR power connector socket on top edge
+      const pw0 = project3D(W * 0.12, -H, -D * 0.25);
+      const pw1 = project3D(W * 0.28, -H, -D * 0.25);
+      const pw2 = project3D(W * 0.28, -H,  D * 0.25);
+      const pw3 = project3D(W * 0.12, -H,  D * 0.25);
+      ctx.fillStyle = '#07080a';
+      ctx.beginPath();
+      ctx.moveTo(pw0.x, pw0.y); ctx.lineTo(pw1.x, pw1.y);
+      ctx.lineTo(pw2.x, pw2.y); ctx.lineTo(pw3.x, pw3.y);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // BACKPLATE: Clean brushed metal look with heatsink cutout & ARGB accent line (NO model text)
+    if (face.name === 'back') {
+      // Flow-through heatsink fins on right side of backplate
+      for (let f = 0; f < 9; f++) {
+        const fx = W * (0.35 + f * 0.06);
+        const fTop = project3D(fx, -H * 0.72, -D);
+        const fBot = project3D(fx,  H * 0.72, -D);
+        ctx.strokeStyle = '#090b0f';
+        ctx.lineWidth = 3 * baseScale;
+        ctx.beginPath();
+        ctx.moveTo(fTop.x, fTop.y);
+        ctx.lineTo(fBot.x, fBot.y);
+        ctx.stroke();
+      }
+      // Backplate ARGB accent strip
+      const b0 = project3D(-W * 0.88, -H * 0.78, -D);
+      const b1 = project3D( W * 0.25, -H * 0.78, -D);
+      ctx.save();
+      ctx.strokeStyle = activeBodyCol;
+      ctx.shadowColor = activeBodyCol;
+      ctx.shadowBlur = 14;
+      ctx.lineWidth = 3.5 * baseScale;
+      ctx.beginPath();
+      ctx.moveTo(b0.x, b0.y);
+      ctx.lineTo(b1.x, b1.y);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // LEFT I/O BRACKET: DisplayPort / HDMI ports & honeycomb vents
+    if (face.name === 'left') {
+      for (let k = -1; k <= 1; k++) {
+        const portA = project3D(-W, k * 20 * baseScale - 5 * baseScale, -D * 0.35);
+        const portB = project3D(-W, k * 20 * baseScale + 5 * baseScale, -D * 0.35);
+        ctx.strokeStyle = '#060709';
+        ctx.lineWidth = 5 * baseScale;
+        ctx.beginPath();
+        ctx.moveTo(portA.x, portA.y);
+        ctx.lineTo(portB.x, portB.y);
+        ctx.stroke();
+      }
+    }
+
+    // FRONT SHROUD: 3 Fans, ARGB Rings, and Realistic Air Streams (>= 95%)
+    if (face.name === 'front') {
+      // Top & Bottom Shroud ARGB Light Bars
+      [ -H * 0.88, H * 0.88 ].forEach(barY => {
+        const s0 = project3D(-W * 0.9, barY, D);
+        const s1 = project3D( W * 0.9, barY, D);
+        ctx.save();
+        ctx.strokeStyle = activeBodyCol;
+        ctx.shadowColor = activeBodyCol;
+        ctx.shadowBlur = 16;
+        ctx.lineWidth = 3.5 * baseScale;
+        ctx.beginPath();
+        ctx.moveTo(s0.x, s0.y);
+        ctx.lineTo(s1.x, s1.y);
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      const fanOffsets = [-W * 0.62, 0, W * 0.62];
+      const fanRadius = 52 * baseScale;
+
+      fanOffsets.forEach((fx, fIdx) => {
+        const dir = fIdx === 1 ? -1 : 1; // Alternate spin direction like real 3-fan GPUs
+        const segs = 32;
+
+        // Fan housing recess
+        ctx.beginPath();
+        for (let s = 0; s <= segs; s++) {
+          const ang = (s / segs) * Math.PI * 2;
+          const pt = project3D(fx + Math.cos(ang) * fanRadius, Math.sin(ang) * fanRadius, D);
+          if (s === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        }
+        ctx.fillStyle = '#090b0e';
+        ctx.fill();
+
+        // ARGB Halo Ring around each fan
+        ctx.save();
+        ctx.strokeStyle = activeBodyCol;
+        ctx.shadowColor = activeBodyCol;
+        ctx.shadowBlur = 14;
+        ctx.lineWidth = 2.4 * baseScale;
+        ctx.stroke();
+        ctx.restore();
+
+        // 9 Curved Fan Blades
+        const bladeCount = 9;
+        for (let b = 0; b < bladeCount; b++) {
+          const baseAng = fanAngle * dir + (b / bladeCount) * Math.PI * 2;
+          const b0 = project3D(fx + Math.cos(baseAng) * 14 * baseScale, Math.sin(baseAng) * 14 * baseScale, D);
+          const b1 = project3D(fx + Math.cos(baseAng + 0.35 * dir) * (fanRadius * 0.92), Math.sin(baseAng + 0.35 * dir) * (fanRadius * 0.92), D);
+          const b2 = project3D(fx + Math.cos(baseAng + 0.65 * dir) * (fanRadius * 0.88), Math.sin(baseAng + 0.65 * dir) * (fanRadius * 0.88), D);
+
+          ctx.beginPath();
+          ctx.moveTo(b0.x, b0.y);
+          ctx.lineTo(b1.x, b1.y);
+          ctx.lineTo(b2.x, b2.y);
+          ctx.closePath();
+          ctx.fillStyle = effectiveSpeed > 90 ? 'rgba(42, 48, 60, 0.55)' : '#232833';
+          ctx.fill();
+        }
+
+        // Center Hub Cap
+        const hub = project3D(fx, 0, D);
+        ctx.beginPath();
+        ctx.arc(hub.x, hub.y, 14 * baseScale * hub.scale, 0, Math.PI * 2);
+        ctx.fillStyle = '#161a22';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // REALISTIC AIRFLOW STREAMS (Only when fan speed >= 95%)
+        if (fanSpeedPct >= 95 || isTurbo) {
+          const streamCount = isTurbo ? 7 : 4;
+          for (let st = 0; st < streamCount; st++) {
+            const phase = (time * (isTurbo ? 4.2 : 2.6) + st / streamCount + fIdx * 0.3) % 1;
+            const ringAng = st * 1.1 + time * 1.5 * dir;
+            const rOff = fanRadius * 0.55;
+            const startZ = D + phase * 35 * baseScale;
+            const endZ = startZ + (isTurbo ? 75 : 45) * baseScale;
+
+            const aStart = project3D(fx + Math.cos(ringAng) * rOff, Math.sin(ringAng) * rOff, startZ);
+            const aEnd = project3D(fx + Math.cos(ringAng + 0.25 * dir) * (rOff * 1.18), Math.sin(ringAng + 0.25 * dir) * (rOff * 1.18), endZ);
+
+            const alpha = Math.sin(phase * Math.PI) * (isTurbo ? 0.32 : 0.18);
+            const grad = ctx.createLinearGradient(aStart.x, aStart.y, aEnd.x, aEnd.y);
+            grad.addColorStop(0, `rgba(225, 232, 240, 0)`);
+            grad.addColorStop(0.5, `rgba(225, 232, 240, ${alpha})`);
+            grad.addColorStop(1, `rgba(225, 232, 240, 0)`);
+
+            ctx.save();
+            ctx.strokeStyle = grad;
+            ctx.lineWidth = (isTurbo ? 2.2 : 1.5) * baseScale;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(aStart.x, aStart.y);
+            ctx.lineTo(aEnd.x, aEnd.y);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+      });
+    }
+  });
+
+  // Turbo Ultimate Sparks from NVIDIA Logo
+  if (isTurbo) {
+    for (let i = 0; i < 4; i++) spawnSpark();
+  }
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const sp = sparks[i];
+    sp.x += sp.vx;
+    sp.y += sp.vy;
+    sp.vy += 0.08;
+    sp.life -= sp.decay;
+    if (sp.life <= 0) {
+      sparks.splice(i, 1);
+      continue;
+    }
+    ctx.save();
+    ctx.fillStyle = sp.life > 0.5 ? `rgba(255, 210, 110, ${sp.life})` : `rgba(255, 65, 30, ${sp.life})`;
+    ctx.shadowColor = '#ff3b1f';
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.arc(sp.x, sp.y, sp.size, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  requestAnimationFrame(render);
+}
+
+render();
+</script>
+</body>
+</html>
